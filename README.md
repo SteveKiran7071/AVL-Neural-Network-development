@@ -4,40 +4,40 @@ An automated design-search pipeline for a fixed-wing aircraft that must be aerod
 efficient and both statically and dynamically stable. [AVL](https://web.mit.edu/drela/Public/web/avl/)
 (Athena Vortex Lattice) is the aerodynamic/stability ground truth, a small PyTorch surrogate model
 learns to approximate AVL's outputs for speed, and a real-valued evolutionary algorithm (EA)
-searches the design space against both — every design that survives is re-validated against real
+searches the design space against both, every design that survives is re-validated against real
 AVL before it's trusted.
 
 Originally built for a university course project (design a jet trainer: m = 4000 kg, cruise
 Mach 0.5 at 11 km, NACA 2312 wing, flat-plate tails, 10° stall limit), the pipeline itself is not
-specific to that aircraft — the fixed spec lives entirely in `config/aircraft_constants.yaml` and
+specific to that aircraft, the fixed spec lives entirely in `config/aircraft_constants.yaml` and
 the free design-variable bounds in `config/design_space.yaml`, so a different airframe is a config
 change, not a code change.
 
 ## How it works
 
-Every design vector — an 18-parameter `dict[str, float]` (wing AR/taper/sweep/dihedral/
+Every design vector,  an 18-parameter `dict[str, float]` (wing AR/taper/sweep/dihedral/
 incidence/area/location, aileron geometry, horizontal- and vertical-tail sizing, fuselage mass
 layout) — passes through one function, `evaluate_design()`, which:
 
 1. **Resolves geometry** (`derived.py`) — pure math, no AVL: wing/tail planform, span, chords,
    and the aircraft CG (a closed-form function of the wing mass points' location).
-2. **Renders AVL input files** (`geometry.py`, `massfile.py`, `runcase.py`) — the `.avl`/`.mass`/
+2. **Renders AVL input files** (`geometry.py`, `massfile.py`, `runcase.py`), the `.avl`/`.mass`/
    `.run` text formats AVL expects.
 3. **Runs AVL** (`avl_driver.py`) — drives the AVL binary as a subprocess via a scripted stdin
    command sequence (AVL has no non-interactive batch mode) in a scratch directory.
 4. **Parses the output** (`parse.py`) — regexes AVL's stdout and `.eig` eigenvalue dump into
    structured stability derivatives and eigenvalues.
-5. **Classifies stability** (`stability.py`) — sorts the eigenvalues into the five classical
+5. **Classifies stability** (`stability.py`), sorts the eigenvalues into the five classical
    dynamic modes (phugoid, short period, dutch roll, roll, spiral) and checks every requirement:
    static margin, stall margin (checked as trim angle *anywhere on the wing*, not just body
-   alpha), and every mode's stability — spiral is allowed to be unstable if its time constant is
+   alpha), and every mode's stability, spiral is allowed to be unstable if its time constant is
    long enough.
-6. **Scores it** (`objective.py`) — cruise L/D minus proportional penalties for any failed
+6. **Scores it** (`objective.py`), cruise L/D minus proportional penalties for any failed
    constraint, so the EA has a gradient to climb even from infeasible designs, plus a small
    saturating bonus that breaks ties among equally efficient designs in favor of larger stability
    margins.
 
-`ea.py` is deliberately AVL-agnostic — it only needs an `evaluate_fn(x) -> float` callable — which
+`ea.py` is deliberately AVL-agnostic, it only needs an `evaluate_fn(x) -> float` callable, which
 is what lets the identical EA engine run in two modes:
 
 - **Pure-AVL search** (`scripts/run_ea.py`): every fitness evaluation is a real AVL run. Slower,
@@ -98,7 +98,7 @@ own unguessable one rather than relying on the default).
 ## Results
 
 For the jet-trainer spec the pipeline was built against, the EA converged — from four independent
-random seeds, to the same design — to the closed-form optimum implied by the assignment's drag
+random seeds, to the same design, to the closed-form optimum implied by the assignment's drag
 model (max L/D depends only on aspect ratio and wing area): **L/D = 14.07**, static margin 0.36,
 stall margin 3.2°, and every dynamic mode stable except spiral (allowed, since its time constant
 of ~730 s is far past the 20 s minimum).
